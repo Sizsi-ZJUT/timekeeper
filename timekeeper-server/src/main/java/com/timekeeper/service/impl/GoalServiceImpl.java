@@ -88,7 +88,7 @@ public class GoalServiceImpl implements GoalService {
         List<Record> records = recordRepository.findByUserIdAndDateRange(userId, start, end);
 
         long currentSeconds = records.stream()
-                .filter(r -> goal.getCategoryId() == null || r.getCategoryId().equals(goal.getCategoryId()))
+                .filter(r -> goal.getCategoryId() == null || goal.getCategoryId().equals(r.getCategoryId()))
                 .mapToLong(Record::getDurationSeconds)
                 .sum();
 

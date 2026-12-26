@@ -83,11 +83,12 @@ jobs:
       - name: 安装依赖
         run: npm ci
 
-      # 后续接入 ESLint / Vitest 后取消注释即可纳入 CI 门禁：
+      - name: 运行前端单元测试
+        run: npm run test:run
+
+      # 后续接入 ESLint 后取消注释即可纳入 CI 门禁：
       # - name: 代码检查
       #   run: npm run lint
-      # - name: 运行前端单元测试
-      #   run: npm run test:run
 
       - name: 构建生产包
         run: npm run build
