@@ -1,0 +1,5 @@
+# 确保跨平台脚本始终使用 LF 换行符，防止 Linux CI 执行报错
+mvnw text eol=lf
+*.sh text eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf

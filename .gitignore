@@ -1,0 +1,18 @@
+docs
+timekeeper-offline
+.claude/
+!skill/.claude/
+.superpowers
+
+# 构建产物
+target/
+
+# IDE 配置
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# 日志与系统文件
+*.log
+.DS_Store
+*.local

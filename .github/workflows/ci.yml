@@ -1,0 +1,101 @@
+name: CI
+
+# 在推送或向主分支发起 PR 时自动触发，也支持在 Actions 页面手动运行
+on:
+  push:
+    branches: [master]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+# 同一分支连续提交时自动取消仍在运行的旧流水线，节省资源
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# 最小权限原则：CI 只需要读取仓库代码
+permissions:
+  contents: read
+
+jobs:
+  # 后端流水线：编译、测试、打包 Spring Boot 应用
+  backend:
+    name: Backend (Java 17 / Maven)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: timekeeper-server
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 JDK 17 并缓存 Maven 依赖
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+          cache-dependency-path: timekeeper-server/pom.xml
+
+      - name: 运行校验与打包（含单元测试）
+        run: ./mvnw -B -ntp verify
+
+      - name: 上传测试报告（如有）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-surefire-reports
+          path: timekeeper-server/target/surefire-reports/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: 上传后端构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: timekeeper-server-jar
+          path: timekeeper-server/target/*.jar
+          if-no-files-found: error
+          retention-days: 7
+
+  # 前端流水线：严格按锁文件安装依赖并执行生产构建
+  frontend:
+    name: Frontend (Node 22 / Vite)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: timekeeper
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      # Vite 8 要求 Node ^20.19.0 || >=22.12.0，这里与本地 Node 22 保持一致
+      - name: 安装 Node.js 22 并缓存 npm 依赖
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: timekeeper/package-lock.json
+
+      - name: 安装依赖
+        run: npm ci
+
+      # 后续接入 ESLint / Vitest 后取消注释即可纳入 CI 门禁：
+      # - name: 代码检查
+      #   run: npm run lint
+      # - name: 运行前端单元测试
+      #   run: npm run test:run
+
+      - name: 构建生产包
+        run: npm run build
+
+      - name: 上传前端构建产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: timekeeper-web-dist
+          path: timekeeper/dist/
+          if-no-files-found: error
+          retention-days: 7
